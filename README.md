@@ -11,7 +11,7 @@ Jaringan-Komputer/
 ├── modul_0/   → Setup & Pendahuluan
 ├── modul_1/   → IP Addressing & Subnetting
 ├── modul_2/   → Switch Concepts, VLANs, and Inter-VLAN Routing
-├── modul_3/   → Routing Dinamis & Protokol Jaringan
+├── modul_3/   → Etherchannel Concepts Operation
 ├── modul_4/   → Layanan Jaringan (DHCP, DNS, Web Server)
 ├── modul_5/   → Network Security & Access Control List (ACL)
 ├── modul_6/   → Monitoring & Troubleshooting Jaringan
@@ -25,9 +25,9 @@ Jaringan-Komputer/
 | Modul | Topik | Materi / File |
 |-------|-------|---------------|
 | [Modul 0](./modul_0/) | Setup & Pendahuluan | - |
-| [Modul 1](./modul_1/) | IP Addressing & Subnetting | • `Modul 1 - IP Addressing & Subnetting.pdf`<br>• `Modul-1-Jarkom.pdf`<br>• `Assignment-Rico-202410370110433.pka`<br>• `Demo-Rico-202410370110433.pka` |
-| [Modul 2](./modul_2/) | Switch Concepts, VLANs, and Inter-VLAN Routing | • `Modul 2 - Switch Concepts, VLANs, and Inter-VLAN Routing.pdf`<br>• `Assignment-Rico-433.pdf`<br>• `Assignment-Rico-433.pka`<br>• `CODELAB-1.pka`<br>• `DEMO-3.6.1-Implement-VLANs-and-Trunking.pka` |
-| [Modul 3](./modul_3/) | - | - |
+| [Modul 1](./modul_1/) | IP Addressing & Subnetting | • `Modul 1 - IP Addressing & Subnetting.pdf`<br>• `Modul-1-Jarkom.pdf`<br>• [`assignment/`](./modul_1/assignment/) (`Assignment-Rico-202410370110433.pka`)<br>• [`demo/`](./modul_1/demo/) (`Demo-Rico-202410370110433.pka`) |
+| [Modul 2](./modul_2/) | Switch Concepts, VLANs, and Inter-VLAN Routing | • `Modul 2 - Switch Concepts, VLANs, and Inter-VLAN Routing.pdf`<br>• [`assignment/`](./modul_2/assignment/) (`Assignment-Rico-433.pdf`, `Assignment-Rico-433.pka`)<br>• [`codelab/`](./modul_2/codelab/) (`CODELAB-1.pka`)<br>• [`demo/`](./modul_2/demo/) (`DEMO-3.6.1-Implement-VLANs-and-Trunking.pka`) |
+| [Modul 3](./modul_3/) | Etherchannel Concepts Operation | • `Modul 3 - Etherchannel Concepts Operation.pdf`<br>• [`codelab/`](./modul_3/codelab/) (`6.2.4-Configure-EtherChannel.pka`, `6.2.4-Configure-EtherChannel.pdf`)<br>• [`demo/`](./modul_3/demo/) (`6.3.4-Troubleshoot-EtherChannel.pka`) |
 | [Modul 4](./modul_4/) | - | - |
 | [Modul 5](./modul_5/) | - | - |
 | [Modul 6](./modul_6/) | - | - |
