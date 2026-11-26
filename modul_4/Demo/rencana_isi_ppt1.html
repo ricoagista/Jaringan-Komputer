@@ -1,0 +1,1327 @@
+<!DOCTYPE html>
+<html lang="id" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simplification of Context-Free Grammars — Peter Linz Bab 6</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            brand: {
+              indigo: '#4F46E5',
+              violet: '#7C3AED',
+              emerald: '#10B981',
+              rose: '#F43F5E',
+              amber: '#F59E0B',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- GSAP & MotionPathPlugin CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/MotionPathPlugin.min.js"></script>
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    :root {
+      --dot-color: rgba(148, 163, 184, 0.28);
+      --glass-bg: rgba(255, 255, 255, 0.82);
+      --glass-border: rgba(226, 232, 240, 0.9);
+      --svg-stage-bg: rgba(241, 245, 249, 0.72);
+    }
+
+    html.dark {
+      --dot-color: rgba(51, 65, 85, 0.45);
+      --glass-bg: rgba(15, 23, 42, 0.78);
+      --glass-border: rgba(30, 41, 59, 0.95);
+      --svg-stage-bg: rgba(15, 23, 42, 0.65);
+    }
+
+    body {
+      background-image: radial-gradient(var(--dot-color) 1.2px, transparent 1.2px);
+      background-size: 24px 24px;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .glass-card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 20px 45px -15px rgba(15, 23, 42, 0.08), 0 4px 16px -4px rgba(15, 23, 42, 0.04);
+    }
+
+    html.dark .glass-card {
+      box-shadow: 0 24px 50px -12px rgba(0, 0, 0, 0.55);
+    }
+
+    .svg-stage {
+      background: var(--svg-stage-bg);
+      border: 1px solid var(--glass-border);
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 2rem 3.5rem 3.25rem;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .rule-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.2rem 0.6rem;
+      border-radius: 0.5rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+      transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+    }
+
+    @media (max-width: 900px) {
+      .slide {
+        padding: 1.5rem 1.25rem 2.75rem;
+        overflow-y: auto;
+        justify-content: flex-start;
+      }
+    }
+  </style>
+</head>
+
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans transition-colors duration-300">
+
+  <!-- Minimalist Top-Right Controls (Theme & Fullscreen) -->
+  <div class="fixed top-4 right-5 z-50 flex items-center gap-2">
+    <button id="btn-theme" onclick="event.stopPropagation(); toggleTheme();" title="Ganti Tema (T)"
+      class="p-2.5 rounded-xl glass-card text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:scale-105 active:scale-95 transition-all cursor-pointer">
+      <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
+      <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+    </button>
+    <button id="btn-fullscreen" onclick="event.stopPropagation(); toggleFullscreen();" title="Layar Penuh (F)"
+      class="p-2.5 rounded-xl glass-card text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:scale-105 active:scale-95 transition-all cursor-pointer">
+      <i data-lucide="maximize-2" class="w-4 h-4"></i>
+    </button>
+  </div>
+
+  <!-- Main Presentation Stage (Click empty space to advance slide) -->
+  <main id="deck" class="relative w-screen h-screen cursor-pointer">
+
+    <!-- ==================== SLIDE 1: COVER KINETIK ==================== -->
+    <section class="slide active" id="slide-0">
+      <div class="relative w-full h-full flex flex-col items-center justify-center text-center">
+        <!-- SVG Constellation Background -->
+        <svg id="hero-constellation" class="w-full max-w-3xl h-56 mb-4 overflow-visible" viewBox="0 0 760 220">
+          <defs>
+            <linearGradient id="const-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#4F46E5" stop-opacity="0.55" />
+              <stop offset="50%" stop-color="#7C3AED" stop-opacity="0.75" />
+              <stop offset="100%" stop-color="#10B981" stop-opacity="0.55" />
+            </linearGradient>
+          </defs>
+
+          <!-- Pulsing Connection Lines -->
+          <g stroke="url(#const-grad)" stroke-width="2" fill="none" stroke-dasharray="6 6" class="const-line">
+            <path d="M 380 48 L 220 115" />
+            <path d="M 380 48 L 540 115" />
+            <path d="M 220 115 L 115 178" />
+            <path d="M 220 115 L 315 178" />
+            <path d="M 540 115 L 445 178" />
+            <path d="M 540 115 L 645 178" />
+          </g>
+
+          <!-- Floating CFG Constellation Nodes -->
+          <g class="const-node" transform="translate(380, 48)">
+            <circle r="28" class="fill-indigo-600 shadow-lg" />
+            <text y="6" text-anchor="middle" fill="#FFFFFF" class="font-mono font-bold text-lg">S</text>
+          </g>
+          <g class="const-node" transform="translate(220, 115)">
+            <circle r="24" class="fill-white dark:fill-slate-900 stroke-indigo-500" stroke-width="2.5" />
+            <text y="6" text-anchor="middle" class="fill-indigo-600 dark:fill-indigo-400 font-mono font-bold text-base">A</text>
+          </g>
+          <g class="const-node" transform="translate(540, 115)">
+            <circle r="24" class="fill-white dark:fill-slate-900 stroke-violet-500" stroke-width="2.5" />
+            <text y="6" text-anchor="middle" class="fill-violet-600 dark:fill-violet-400 font-mono font-bold text-base">B</text>
+          </g>
+          <g class="const-node" transform="translate(115, 178)">
+            <rect x="-20" y="-20" width="40" height="40" rx="12" class="fill-emerald-500/15 stroke-emerald-500" stroke-width="2" />
+            <text y="6" text-anchor="middle" class="fill-emerald-600 dark:fill-emerald-400 font-mono font-bold text-base">a</text>
+          </g>
+          <g class="const-node" transform="translate(315, 178)">
+            <rect x="-20" y="-20" width="40" height="40" rx="12" class="fill-rose-500/15 stroke-rose-500" stroke-width="2" />
+            <text y="6" text-anchor="middle" class="fill-rose-600 dark:fill-rose-400 font-mono font-bold text-base">λ</text>
+          </g>
+          <g class="const-node" transform="translate(445, 178)">
+            <rect x="-20" y="-20" width="40" height="40" rx="12" class="fill-emerald-500/15 stroke-emerald-500" stroke-width="2" />
+            <text y="6" text-anchor="middle" class="fill-emerald-600 dark:fill-emerald-400 font-mono font-bold text-base">b</text>
+          </g>
+          <g class="const-node" transform="translate(645, 178)">
+            <rect x="-22" y="-20" width="44" height="40" rx="12" class="fill-amber-500/15 stroke-amber-500" stroke-width="2" />
+            <text y="6" text-anchor="middle" class="fill-amber-600 dark:fill-amber-400 font-mono font-bold text-sm">CNF</text>
+          </g>
+        </svg>
+
+        <div class="hero-stagger inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-600 dark:text-indigo-400 text-xs font-bold uppercase tracking-widest mb-4">
+          <i data-lucide="git-branch" class="w-3.5 h-3.5"></i>
+          <span>Teori Bahasa & Otomata • Bab 6 Peter Linz</span>
+        </div>
+
+        <h1 class="hero-stagger text-4xl sm:text-6xl font-extrabold tracking-tight leading-[1.08] mb-4 bg-gradient-to-br from-slate-900 via-indigo-700 to-violet-600 dark:from-white dark:via-indigo-300 dark:to-violet-400 bg-clip-text text-transparent">
+          Simplification of<br />Context-Free Grammars
+        </h1>
+
+        <p class="hero-stagger text-base sm:text-lg text-slate-600 dark:text-slate-300 max-w-2xl leading-relaxed mb-7">
+          Koreografi transformasi tata bahasa bebas konteks untuk mengeliminasi produksi kosong (<span class="font-mono font-semibold text-rose-500">λ</span>), produksi unit (<span class="font-mono font-semibold text-indigo-500">A → B</span>), dan simbol tak berguna tanpa mengubah <span class="font-mono font-semibold">L(G)</span>.
+        </p>
+
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 2: URUTAN WAJIB & EFEK DOMINO ==================== -->
+    <section class="slide" id="slide-1">
+      <div class="mb-5">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 text-xs font-bold uppercase tracking-wider mb-2">
+          <span>Aturan Fundamental</span>
+        </div>
+        <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight">Urutan Wajib & Efek Domino Transformasi</h2>
+        <p class="text-slate-600 dark:text-slate-400 mt-1 text-sm sm:text-base max-w-3xl">
+          Setiap tahap pembersihan dapat memicu kemunculan anomali baru sehingga urutan eksekusi tidak boleh dibalik.
+        </p>
+      </div>
+
+      <div class="glass-card rounded-3xl p-6">
+        <!-- Action Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-5 mb-6 border-b border-slate-200/80 dark:border-slate-800">
+          <div class="flex items-center gap-2 text-sm font-bold text-slate-700 dark:text-slate-300">
+            <i data-lucide="workflow" class="w-4 h-4 text-indigo-500"></i>
+            <span>Pipeline Penyederhanaan Berurutan</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-domino" onclick="event.stopPropagation(); runDominoSimulation();"
+              class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-lg shadow-indigo-500/25 hover:-translate-y-0.5 active:scale-95 transition-all cursor-pointer">
+              <i data-lucide="play" class="w-4 h-4"></i>
+              <span>Simulasi Efek Domino</span>
+            </button>
+            <button id="btn-domino-reset" onclick="event.stopPropagation(); resetDominoSimulation();"
+              class="hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-sm transition-all cursor-pointer">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+              <span>Reset</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- SVG Pipeline + Cards -->
+        <div class="relative">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6 relative z-10">
+            <!-- Stage 1 -->
+            <div id="dom-card-1" class="rounded-2xl p-5 bg-white/80 dark:bg-slate-900/80 border-2 border-slate-200 dark:border-slate-800 transition-colors">
+              <div class="flex items-center justify-between mb-3">
+                <span class="px-2.5 py-1 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 font-mono text-xs font-bold">TAHAP 01</span>
+                <span class="font-mono font-bold text-rose-500 text-sm">A → λ</span>
+              </div>
+              <h3 class="text-lg font-extrabold mb-1.5">Hapus λ-Productions</h3>
+              <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                Substitusi variabel <em>nullable</em> pada <span class="font-mono font-semibold">S → AD</span> (D nullable) menghasilkan kombinasi <span class="font-mono font-semibold text-indigo-500">S → A</span> (unit production baru!).
+              </p>
+            </div>
+
+            <!-- Stage 2 -->
+            <div id="dom-card-2" class="rounded-2xl p-5 bg-white/80 dark:bg-slate-900/80 border-2 border-slate-200 dark:border-slate-800 opacity-50 transition-colors">
+              <div class="flex items-center justify-between mb-3">
+                <span class="px-2.5 py-1 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-mono text-xs font-bold">TAHAP 02</span>
+                <span class="font-mono font-bold text-indigo-500 text-sm">A → B</span>
+              </div>
+              <h3 class="text-lg font-extrabold mb-1.5">Hapus Unit Productions</h3>
+              <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                Menyalin produksi non-unit secara transitif lalu memutus edge <span class="font-mono font-semibold">A → B</span>, yang sering membuat variabel menjadi terisolasi.
+              </p>
+            </div>
+
+            <!-- Stage 3 -->
+            <div id="dom-card-3" class="rounded-2xl p-5 bg-white/80 dark:bg-slate-900/80 border-2 border-slate-200 dark:border-slate-800 opacity-50 transition-colors">
+              <div class="flex items-center justify-between mb-3">
+                <span class="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-mono text-xs font-bold">TAHAP 03</span>
+                <span class="font-mono font-bold text-emerald-500 text-sm">Useless</span>
+              </div>
+              <h3 class="text-lg font-extrabold mb-1.5">Hapus Useless Productions</h3>
+              <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                Pembersihan final: buang variabel <em>non-generating</em> lalu pangkas seluruh variabel <em>unreachable</em> dari <span class="font-mono font-semibold">S</span>.
+              </p>
+            </div>
+          </div>
+
+          <!-- Energy Particle Bar -->
+          <div class="hidden md:block mt-5 relative h-3 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+            <div id="dom-energy-bar" class="h-full w-0 bg-gradient-to-r from-rose-500 via-indigo-500 to-emerald-500 rounded-full"></div>
+          </div>
+        </div>
+
+        <!-- Warning Box on Reversed Order -->
+        <div id="dom-warning" class="mt-5 p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-3 opacity-80">
+          <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-500 shrink-0 mt-0.5"></i>
+          <div class="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+            <strong class="text-amber-600 dark:text-amber-400">Mengapa Urutan Tidak Boleh Terbalik?</strong>
+            Jika Unit Productions dihapus <em>sebelum</em> <span class="font-mono">λ</span>-Productions, maka penghapusan <span class="font-mono">D → λ</span> pada <span class="font-mono">S → AD</span> akan memunculkan kembali unit production baru <span class="font-mono font-bold text-rose-500">S → A</span>! Teorema 6.4 juga mensyaratkan grammar sudah bebas λ-production.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 3: ELIMINASI LAMBDA-PRODUCTIONS ==================== -->
+    <section class="slide" id="slide-2">
+      <div class="mb-5">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 text-xs font-bold uppercase tracking-wider mb-2">
+          <span>Tahap 1 • Teorema 6.3</span>
+        </div>
+        <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight">Eliminasi λ-Productions</h2>
+        <p class="text-slate-600 dark:text-slate-400 mt-1 text-sm sm:text-base">
+          Tarik seluruh variabel <em>nullable</em> (<span class="font-mono">V ⇒* λ</span>), bangkitkan kombinasi pengganti, lalu eliminasi aturan kosong.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        <!-- Left: Grammar Workspace -->
+        <div class="lg:col-span-7 glass-card rounded-3xl p-6 flex flex-col justify-between">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-200/80 dark:border-slate-800">
+              <span class="font-mono text-sm font-bold text-slate-600 dark:text-slate-300">Tata Bahasa G (λ ∉ L(G))</span>
+              <div class="flex items-center gap-2">
+                <button id="btn-lam-step" onclick="event.stopPropagation(); nextLambdaStep();"
+                  class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-lg shadow-indigo-500/25 hover:-translate-y-0.5 active:scale-95 transition-all cursor-pointer">
+                  <i data-lucide="play" class="w-4 h-4"></i>
+                  <span>Langkah 1: Deteksi Nullable</span>
+                </button>
+                <button id="btn-lam-reset" onclick="event.stopPropagation(); resetLambdaStep();"
+                  class="hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-sm transition-all cursor-pointer">
+                  <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                  <span>Reset</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Grammar Rules -->
+            <div class="space-y-3.5 font-mono text-base sm:text-lg">
+              <!-- Rule S -->
+              <div id="lam-rule-S" class="p-3.5 rounded-2xl bg-slate-100/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-2">
+                <span id="lam-lhs-S" class="font-bold text-indigo-600 dark:text-indigo-400 mr-1">S →</span>
+                <span id="lam-s-ab" class="rule-pill bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">AD</span>
+                <span id="lam-s-comb1" class="hidden rule-pill bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">| A</span>
+              </div>
+
+              <!-- Rule A -->
+              <div id="lam-rule-A" class="p-3.5 rounded-2xl bg-slate-100/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-2">
+                <span id="lam-lhs-A" class="font-bold text-indigo-600 dark:text-indigo-400 mr-1">D →</span>
+                <span class="rule-pill bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">b</span>
+                <span id="lam-a-new" class="rule-pill bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">| bE</span>
+                <span id="lam-a-lam" class="rule-pill bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">| λ</span>
+              </div>
+
+              <!-- Rule B -->
+              <div id="lam-rule-B" class="p-3.5 rounded-2xl bg-slate-100/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-2 text-sm text-slate-500"><span class="font-bold">tetap →</span><span>A → B</span><span>·</span><span>B → b | C</span><span>·</span><span>C → c</span><span>·</span><span>E → bE</span></div>
+            </div>
+          </div>
+
+          <div class="mt-5 pt-3 border-t border-slate-200/80 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2">
+            <i data-lucide="info" class="w-4 h-4 text-indigo-500 shrink-0"></i>
+            <span>Syarat Teorema 6.3: <span class="font-mono font-semibold">λ ∉ L(G)</span>. Di sini <span class="font-mono font-semibold">A</span> tidak nullable, sehingga <span class="font-mono font-semibold">S ⇏* λ</span>.</span>
+          </div>
+        </div>
+
+        <!-- Right: Nullable Container & Step Log -->
+        <div class="lg:col-span-5 glass-card rounded-3xl p-6 flex flex-col justify-between">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-2.5">Wadah Himpunan Nullable (V_N)</span>
+            <div id="nullable-bucket" class="min-h-[84px] p-4 rounded-2xl bg-slate-100/90 dark:bg-slate-900/90 border-2 border-dashed border-slate-300 dark:border-slate-700 flex items-center gap-3 flex-wrap">
+              <span id="nullable-placeholder" class="font-mono text-sm text-slate-400">V_N = { kosong }</span>
+              <span id="nb-token-A" class="hidden px-4 py-1.5 rounded-xl bg-amber-500 text-white font-mono font-bold text-base shadow-md">D</span>
+            </div>
+
+            <div class="mt-6">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-2">Log Transformasi</span>
+              <p id="lam-log" class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                Klik <strong>"Langkah 1: Deteksi Nullable"</strong> untuk mengidentifikasi variabel yang dapat menurunkan string kosong <span class="font-mono">λ</span> baik secara langsung maupun tidak langsung.
+              </p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 pt-4 border-t border-slate-200/80 dark:border-slate-800 text-center font-mono text-xs">
+            <div id="lam-ind-1" class="py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-400 font-bold">1. Nullable</div>
+            <div id="lam-ind-2" class="py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-400 font-bold">2. Kombinasi</div>
+            <div id="lam-ind-3" class="py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-400 font-bold">3. Hapus λ</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 4: ELIMINASI UNIT PRODUCTIONS (MOTIONPATH SVG) ==================== -->
+    <section class="slide" id="slide-3">
+      <div class="mb-5">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 text-xs font-bold uppercase tracking-wider mb-2">
+          <span>Tahap 2 • Teorema 6.4</span>
+        </div>
+        <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight">Eliminasi Unit Productions</h2>
+        <p class="text-slate-600 dark:text-slate-400 mt-1 text-sm sm:text-base">
+          Telusuri graf ketergantungan unit untuk menemukan semua pasangan <span class="font-mono">A ⇒* B</span>, lalu salin produksi non-unit milik <span class="font-mono">B</span> ke <span class="font-mono">A</span>.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        <!-- Left: SVG Dependency Graph -->
+        <div class="lg:col-span-7 glass-card rounded-3xl p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b border-slate-200/80 dark:border-slate-800">
+            <span class="text-sm font-bold text-slate-700 dark:text-slate-300">Graf Ketergantungan Unit (MotionPath)</span>
+            <div class="flex items-center gap-2">
+              <button id="btn-unit-run" onclick="event.stopPropagation(); runUnitMotionPath();"
+                class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-lg shadow-indigo-500/25 hover:-translate-y-0.5 active:scale-95 transition-all cursor-pointer">
+                <i data-lucide="play" class="w-4 h-4"></i>
+                <span>Jalankan Propagasi Node</span>
+              </button>
+              <button id="btn-unit-reset" onclick="event.stopPropagation(); resetUnitMotionPath();"
+                class="hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-sm transition-all cursor-pointer">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                <span>Reset Graf</span>
+              </button>
+            </div>
+          </div>
+
+          <svg id="unit-svg" class="w-full h-[270px] rounded-2xl svg-stage overflow-visible" viewBox="0 0 560 270">
+            <defs>
+              <marker id="arr-unit" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+                <path d="M0,0 L0,6 L8,3 z" fill="#F43F5E" />
+              </marker>
+              <filter id="glow-emerald" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="4" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+
+            <!-- Curved Unit Paths (Forward S->A->B->C) & Reverse MotionPaths -->
+            <!-- S(70,115) -> A(210,115) -> B(350,115) -> C(490,115) -->
+            <path id="u-path-SA" d="M 98 106 Q 140 72 182 106" fill="none" stroke="#F43F5E" stroke-width="3" marker-end="url(#arr-unit)" />
+            <text x="140" y="78" text-anchor="middle" fill="#F43F5E" class="font-mono text-[11px] font-bold" id="u-lbl-SA">unit</text>
+
+            <path id="u-path-AB" d="M 238 106 Q 280 72 322 106" fill="none" stroke="#F43F5E" stroke-width="3" marker-end="url(#arr-unit)" />
+            <text x="280" y="78" text-anchor="middle" fill="#F43F5E" class="font-mono text-[11px] font-bold" id="u-lbl-AB">unit</text>
+
+            <path id="u-path-BC" d="M 378 106 Q 420 72 462 106" fill="none" stroke="#F43F5E" stroke-width="3" marker-end="url(#arr-unit)" />
+            <text x="420" y="78" text-anchor="middle" fill="#F43F5E" class="font-mono text-[11px] font-bold" id="u-lbl-BC">unit</text>
+
+            <!-- Hidden Reverse Curves for GSAP MotionPath -->
+            <path id="rev-CB" d="M 490 115 Q 420 165 350 115" fill="none" stroke="none" />
+            <path id="rev-BA" d="M 350 115 Q 280 165 210 115" fill="none" stroke="none" />
+            <path id="rev-AS" d="M 210 115 Q 140 165 70 115" fill="none" stroke="none" />
+
+            <!-- Terminal Badges under Nodes -->
+            <g transform="translate(490, 178)">
+              <rect x="-32" y="-15" width="64" height="30" rx="8" fill="rgba(16,185,129,0.16)" stroke="#10B981" stroke-width="1.5" />
+              <text y="5" text-anchor="middle" fill="#10B981" class="font-mono font-bold text-xs">c</text>
+            </g>
+
+            <g transform="translate(350, 178)">
+              <rect x="-36" y="-15" width="72" height="30" rx="8" fill="rgba(16,185,129,0.16)" stroke="#10B981" stroke-width="1.5" />
+              <text id="u-badge-text-B" y="5" text-anchor="middle" fill="#10B981" class="font-mono font-bold text-xs">b</text>
+            </g>
+
+            <g id="u-badge-A" transform="translate(210, 178)" style="opacity: 0;">
+              <rect x="-40" y="-15" width="80" height="30" rx="8" fill="rgba(16,185,129,0.16)" stroke="#10B981" stroke-width="1.5" />
+              <text y="5" text-anchor="middle" fill="#10B981" class="font-mono font-bold text-xs">+ b | c</text>
+            </g>
+
+            <g id="u-badge-S" transform="translate(70, 178)" style="opacity: 0;">
+              <rect x="-40" y="-15" width="80" height="30" rx="8" fill="rgba(16,185,129,0.16)" stroke="#10B981" stroke-width="1.5" />
+              <text y="5" text-anchor="middle" fill="#10B981" class="font-mono font-bold text-xs">+ b | c</text>
+            </g>
+
+            <!-- Nodes S, A, B, C -->
+            <g id="u-node-S" transform="translate(70, 115)">
+              <circle r="26" class="fill-white dark:fill-slate-900 stroke-indigo-600" stroke-width="3" />
+              <text y="6" text-anchor="middle" class="fill-slate-900 dark:fill-white font-mono font-bold text-lg">S</text>
+            </g>
+            <g id="u-node-A" transform="translate(210, 115)">
+              <circle r="26" class="fill-white dark:fill-slate-900 stroke-slate-500" stroke-width="3" />
+              <text y="6" text-anchor="middle" class="fill-slate-900 dark:fill-white font-mono font-bold text-lg">A</text>
+            </g>
+            <g id="u-node-B" transform="translate(350, 115)">
+              <circle r="26" class="fill-white dark:fill-slate-900 stroke-slate-500" stroke-width="3" />
+              <text y="6" text-anchor="middle" class="fill-slate-900 dark:fill-white font-mono font-bold text-lg">B</text>
+            </g>
+            <g id="u-node-C" transform="translate(490, 115)">
+              <circle r="26" class="fill-white dark:fill-slate-900 stroke-emerald-500" stroke-width="3" />
+              <text y="6" text-anchor="middle" class="fill-slate-900 dark:fill-white font-mono font-bold text-lg">C</text>
+            </g>
+
+            <!-- Glowing Data Packet -->
+            <g id="u-packet" style="opacity: 0;" filter="url(#glow-emerald)">
+              <circle r="11" fill="#10B981" />
+              <circle r="5" fill="#FFFFFF" />
+            </g>
+          </svg>
+        </div>
+
+        <!-- Right: Production Rules Transformation -->
+        <div class="lg:col-span-5 glass-card rounded-3xl p-6 flex flex-col justify-between">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-3">Transformasi Aturan Produksi</span>
+            <div class="space-y-3 font-mono text-base">
+              <div class="p-3 rounded-xl bg-slate-100/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 flex items-center gap-2">
+                <span class="font-bold text-indigo-600 dark:text-indigo-400">S →</span>
+                <span>AD |</span>
+                <span id="ur-S-old" class="rule-pill bg-rose-500/10 text-rose-500">A</span>
+                <span id="ur-S-new" class="hidden rule-pill bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">b | c</span>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-100/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 flex items-center gap-2">
+                <span class="font-bold text-indigo-600 dark:text-indigo-400">A →</span>
+                <span id="ur-A-old" class="rule-pill bg-rose-500/10 text-rose-500">B</span>
+                <span id="ur-A-new" class="hidden rule-pill bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">b | c</span>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-100/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 flex items-center gap-2">
+                <span class="font-bold text-indigo-600 dark:text-indigo-400">B →</span>
+                <span>b |</span>
+                <span id="ur-B-old" class="rule-pill bg-rose-500/10 text-rose-500">C</span>
+                <span id="ur-B-new" class="hidden rule-pill bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">c</span>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-100/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 flex items-center gap-2">
+                <span class="font-bold text-indigo-600 dark:text-indigo-400">C →</span>
+                <span class="rule-pill bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">c</span>
+              </div>
+            </div>
+          </div>
+
+          <p id="u-log" class="mt-4 text-sm text-slate-600 dark:text-slate-300 leading-relaxed"><span class="block text-xs text-slate-400 mb-1">Masukan G₁: S → AD | A, A → B, B → b | C, C → c (D dan E tidak terlibat unit).</span>
+            Klik <strong>"Jalankan Propagasi Node"</strong>: bola menelusuri <span class="font-mono font-bold">S → A → B → C</span> mencari pasangan unit, lalu produksi non-unit disalin ke kepala aturan.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 5: USELESS PRODUCTIONS - TAHAP 1: NON-GENERATING ==================== -->
+    <section class="slide" id="slide-4"><div class="mb-5"><div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs font-bold uppercase tracking-wider mb-2"><span>Tahap 3A • Teorema 6.2</span></div><h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight">Useless Productions: Non-Generating Symbols</h2><p class="text-slate-600 dark:text-slate-400 mt-1 text-sm sm:text-base">Masukan: G₂ hasil Tahap 2. Variabel harus mampu menurunkan string terminal murni <span class="font-mono">(V ⇒* w ∈ T*)</span>.</p></div>
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch"><div class="lg:col-span-7 glass-card rounded-3xl p-6">
+<div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b border-slate-200/80 dark:border-slate-800"><span class="text-sm font-bold text-slate-700 dark:text-slate-300">Deteksi Variabel Generating pada G₂</span><div class="flex items-center gap-2"><button id="btn-gen-run" onclick="event.stopPropagation(); runGeneratingTest();" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-lg shadow-indigo-500/25 hover:-translate-y-0.5 active:scale-95 transition-all cursor-pointer"><i data-lucide="play" class="w-4 h-4"></i><span>Uji Variabel Generating</span></button><button id="btn-gen-reset" onclick="event.stopPropagation(); resetGeneratingTest();" class="hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-sm transition-all cursor-pointer"><i data-lucide="rotate-ccw" class="w-4 h-4"></i><span>Reset</span></button></div></div>
+<div class="grid grid-cols-3 sm:grid-cols-6 gap-2.5 mb-5"><div id="gcard-S" class="p-3 rounded-2xl bg-slate-100/90 dark:bg-slate-900/90 border-2 border-slate-200 dark:border-slate-800 text-center"><div class="font-mono font-extrabold text-lg">S</div><div id="gstat-S" class="font-mono text-[11px] text-slate-400">Menunggu...</div></div><div id="gcard-A" class="p-3 rounded-2xl bg-slate-100/90 dark:bg-slate-900/90 border-2 border-slate-200 dark:border-slate-800 text-center"><div class="font-mono font-extrabold text-lg">A</div><div id="gstat-A" class="font-mono text-[11px] text-slate-400">Menunggu...</div></div><div id="gcard-B" class="p-3 rounded-2xl bg-slate-100/90 dark:bg-slate-900/90 border-2 border-slate-200 dark:border-slate-800 text-center"><div class="font-mono font-extrabold text-lg">B</div><div id="gstat-B" class="font-mono text-[11px] text-slate-400">Menunggu...</div></div><div id="gcard-C" class="p-3 rounded-2xl bg-slate-100/90 dark:bg-slate-900/90 border-2 border-slate-200 dark:border-slate-800 text-center"><div class="font-mono font-extrabold text-lg">C</div><div id="gstat-C" class="font-mono text-[11px] text-slate-400">Menunggu...</div></div><div id="gcard-D" class="p-3 rounded-2xl bg-slate-100/90 dark:bg-slate-900/90 border-2 border-slate-200 dark:border-slate-800 text-center"><div class="font-mono font-extrabold text-lg">D</div><div id="gstat-D" class="font-mono text-[11px] text-slate-400">Menunggu...</div></div><div id="gcard-E" class="p-3 rounded-2xl bg-slate-100/90 dark:bg-slate-900/90 border-2 border-slate-200 dark:border-slate-800 text-center"><div class="font-mono font-extrabold text-lg">E</div><div id="gstat-E" class="font-mono text-[11px] text-slate-400">Menunggu...</div></div></div><div class="space-y-2 font-mono text-sm sm:text-base"><div  class="p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 flex items-center gap-2"><span class="font-bold text-indigo-600 dark:text-indigo-400">S →</span><span>AD | b | c</span></div><div  class="p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 flex items-center gap-2"><span class="font-bold text-indigo-600 dark:text-indigo-400">A →</span><span>b | c</span></div><div  class="p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 flex items-center gap-2"><span class="font-bold text-indigo-600 dark:text-indigo-400">B →</span><span>b | c</span></div><div  class="p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 flex items-center gap-2"><span class="font-bold text-indigo-600 dark:text-indigo-400">C →</span><span>c</span></div><div  class="p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 flex items-center gap-2"><span class="font-bold text-indigo-600 dark:text-indigo-400">D →</span><span>b</span><span id="gr-D-E" class="rule-pill bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">| bE</span></div><div id="gr-row-E" class="p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 flex items-center gap-2"><span class="font-bold text-indigo-600 dark:text-indigo-400">E →</span><span>bE</span><span class="ml-auto text-xs text-slate-400">(rekursi tanpa basis)</span></div></div></div>
+<div class="lg:col-span-5 glass-card rounded-3xl p-6"><span class="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-2.5">Himpunan Variabel Generating (V_G)</span>
+<div id="gen-set-display" class="p-4 rounded-2xl bg-slate-100/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 font-mono text-lg font-bold text-slate-400 mb-5">V_G = { ? }</div>
+<span class="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-2">Analisis Langkah</span><p id="gen-log" class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">Klik <strong>"Uji Variabel Generating"</strong> untuk melihat variabel mana yang bisa menurunkan terminal murni.</p>
+<div class="mt-5 pt-3 border-t border-slate-200/80 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400"><strong class="text-indigo-600 dark:text-indigo-400">Catatan:</strong> B dan C lolos karena menghasilkan terminal, walau nanti terbukti tidak terjangkau dari S (slide berikut).</div></div></div></section>
+
+    <!-- ==================== SLIDE 6: USELESS PRODUCTIONS - TAHAP 2: UNREACHABLE (BFS RADAR) ==================== -->
+    <section class="slide" id="slide-5"><div class="mb-5"><div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs font-bold uppercase tracking-wider mb-2"><span>Tahap 3B • Teorema 6.2</span></div><h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight">Useless Productions: Unreachable Symbols</h2><p class="text-slate-600 dark:text-slate-400 mt-1 text-sm sm:text-base">Masukan: G₃ hasil Tahap 3A. Variabel yang tidak tersentuh gelombang BFS dari <span class="font-mono">S</span> wajib dipangkas.</p></div>
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch"><div class="lg:col-span-7 glass-card rounded-3xl p-6"><div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b border-slate-200/80 dark:border-slate-800"><span class="text-sm font-bold text-slate-700 dark:text-slate-300">Graf Keterjangkauan Berarah dari S</span><div class="flex items-center gap-2"><button id="btn-bfs-run" onclick="event.stopPropagation(); runBfsRadar();" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-lg shadow-indigo-500/25 hover:-translate-y-0.5 active:scale-95 transition-all cursor-pointer"><i data-lucide="play" class="w-4 h-4"></i><span>Jalankan Gelombang BFS dari S</span></button><button id="btn-bfs-reset" onclick="event.stopPropagation(); resetBfsRadar();" class="hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-sm transition-all cursor-pointer"><i data-lucide="rotate-ccw" class="w-4 h-4"></i><span>Reset Graf</span></button></div></div><svg class="w-full h-[270px] rounded-2xl svg-stage overflow-visible" viewBox="0 0 560 270"><defs><marker id="bfs-arr" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#64748B"/></marker><marker id="bfs-arr-em" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#10B981"/></marker></defs><line id="bfs-edge-SA" x1="112" y1="122" x2="262" y2="78" stroke="#64748B" stroke-width="3" marker-end="url(#bfs-arr)"/><line id="bfs-edge-SD" x1="112" y1="148" x2="262" y2="192" stroke="#64748B" stroke-width="3" marker-end="url(#bfs-arr)"/><text x="190" y="88" text-anchor="middle" fill="#64748B" class="font-mono text-[11px]">S → AD</text><text x="290" y="34" text-anchor="middle" fill="#64748B" class="font-mono text-[11px]">b | c</text><text x="290" y="244" text-anchor="middle" fill="#64748B" class="font-mono text-[11px]">b</text><g id="bfs-isolated-group"><g transform="translate(470,70)"><circle id="bfs-circ-B" r="24" class="fill-white dark:fill-slate-900 stroke-slate-500" stroke-width="3"/><text y="6" text-anchor="middle" class="fill-slate-900 dark:fill-white font-mono font-bold text-base">B</text></g><g transform="translate(470,200)"><circle id="bfs-circ-C" r="24" class="fill-white dark:fill-slate-900 stroke-slate-500" stroke-width="3"/><text y="6" text-anchor="middle" class="fill-slate-900 dark:fill-white font-mono font-bold text-base">C</text></g><text x="525" y="75" fill="#64748B" class="font-mono text-[11px]">b | c</text><text x="525" y="205" fill="#64748B" class="font-mono text-[11px]">c</text><text id="bfs-iso-tag" x="470" y="140" text-anchor="middle" fill="#64748B" class="font-mono text-[11px]">Tanpa jalur masuk</text></g><circle id="radar-S" cx="88" cy="135" r="26" fill="none" stroke="#10B981" stroke-width="3" style="opacity:0"/><circle id="radar-A" cx="290" cy="70" r="26" fill="none" stroke="#10B981" stroke-width="3" style="opacity:0"/><circle id="radar-D" cx="290" cy="200" r="26" fill="none" stroke="#10B981" stroke-width="3" style="opacity:0"/><g transform="translate(88,135)"><circle id="bfs-circ-S" r="24" class="fill-white dark:fill-slate-900 stroke-indigo-600" stroke-width="3"/><text y="6" text-anchor="middle" class="fill-slate-900 dark:fill-white font-mono font-bold text-base">S</text></g><g transform="translate(290,70)"><circle id="bfs-circ-A" r="24" class="fill-white dark:fill-slate-900 stroke-slate-500" stroke-width="3"/><text y="6" text-anchor="middle" class="fill-slate-900 dark:fill-white font-mono font-bold text-base">A</text></g><g transform="translate(290,200)"><circle id="bfs-circ-D" r="24" class="fill-white dark:fill-slate-900 stroke-slate-500" stroke-width="3"/><text y="6" text-anchor="middle" class="fill-slate-900 dark:fill-white font-mono font-bold text-base">D</text></g></svg></div>
+<div class="lg:col-span-5 glass-card rounded-3xl p-6"><span class="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-3">Status Simbol & Aturan Produksi (G₃)</span><div class="space-y-2.5 font-mono text-sm"><div  class="p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 flex items-center justify-between"><span><strong class="text-indigo-600 dark:text-indigo-400">S →</strong> AD | b | c</span><span id="bfs-tag-S" class="text-xs text-slate-400">Start</span></div><div  class="p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 flex items-center justify-between"><span><strong class="text-indigo-600 dark:text-indigo-400">A →</strong> b | c</span><span id="bfs-tag-A" class="text-xs text-slate-400">Pending</span></div><div  class="p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 flex items-center justify-between"><span><strong class="text-indigo-600 dark:text-indigo-400">D →</strong> b</span><span id="bfs-tag-D" class="text-xs text-slate-400">Pending</span></div><div id="bfs-rule-B" class="p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 flex items-center justify-between"><span><strong class="text-indigo-600 dark:text-indigo-400">B →</strong> b | c</span><span id="bfs-tag-B" class="text-xs text-slate-400">Pending</span></div><div id="bfs-rule-C" class="p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 flex items-center justify-between"><span><strong class="text-indigo-600 dark:text-indigo-400">C →</strong> c</span><span id="bfs-tag-C" class="text-xs text-slate-400">Pending</span></div></div>
+<p id="bfs-log" class="mt-4 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">Klik <strong>"Jalankan Gelombang BFS dari S"</strong>. B dan C akan terputus karena rantai unit S → A → B → C sudah dihapus di Tahap 2.</p></div></div></section>
+
+    <!-- ==================== SLIDE 7: STUDI KASUS LENGKAP END-TO-END ==================== -->
+    <section class="slide" id="slide-6">
+      <div class="mb-5">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-500/10 text-violet-600 dark:text-violet-400 text-xs font-bold uppercase tracking-wider mb-2">
+          <span>Simulasi Terpadu End-to-End</span>
+        </div>
+        <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight">Studi Kasus Penyederhanaan Lengkap</h2>
+        <p class="text-slate-600 dark:text-slate-400 mt-1 text-sm sm:text-base">
+          Transformasi menyeluruh satu tata bahasa mentah melewati seluruh 3 fase hingga siap dikonversi ke <strong>Chomsky Normal Form (CNF)</strong>.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        <!-- Left: Animated Rules Deck -->
+        <div class="lg:col-span-7 glass-card rounded-3xl p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-200/80 dark:border-slate-800">
+            <span id="e2e-badge" class="font-mono text-sm font-bold text-indigo-600 dark:text-indigo-400">
+              Kondisi Awal: Tata Bahasa G
+            </span>
+            <button id="btn-e2e-step" onclick="event.stopPropagation(); nextEndToEndPhase();"
+              class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-lg shadow-indigo-500/25 hover:-translate-y-0.5 active:scale-95 transition-all cursor-pointer">
+              <i data-lucide="play" class="w-4 h-4"></i>
+              <span>Jalankan Fase 1: Hapus λ</span>
+            </button>
+          </div>
+
+          <div id="e2e-cards" class="space-y-3 font-mono text-sm sm:text-base">
+            <!-- Dynamically populated & animated by GSAP -->
+          </div>
+        </div>
+
+        <!-- Right: Phase Tracker & Detailed Log -->
+        <div class="lg:col-span-5 glass-card rounded-3xl p-6 flex flex-col justify-between">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-3">Progres Fase Penyederhanaan</span>
+            <div class="space-y-2 mb-6">
+              <div id="e2e-pill-1" class="p-3 rounded-xl bg-slate-100/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs font-bold">
+                <span>Fase 1: Eliminasi λ-Productions</span>
+                <span class="font-mono text-slate-400">Menunggu</span>
+              </div>
+              <div id="e2e-pill-2" class="p-3 rounded-xl bg-slate-100/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs font-bold">
+                <span>Fase 2: Eliminasi Unit Productions</span>
+                <span class="font-mono text-slate-400">Menunggu</span>
+              </div>
+              <div id="e2e-pill-3" class="p-3 rounded-xl bg-slate-100/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs font-bold">
+                <span>Fase 3: Eliminasi Useless Symbols</span>
+                <span class="font-mono text-slate-400">Menunggu</span>
+              </div>
+            </div>
+
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-2">Catatan Transformasi</span>
+            <p id="e2e-log" class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              <!-- Populated by JS -->
+            </p>
+          </div>
+
+          <div class="pt-4 border-t border-slate-200/80 dark:border-slate-800 flex items-center justify-between text-xs font-mono text-slate-500">
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> Aturan Baru</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> Dieliminasi</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span> Nullable</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom 3px Progress Bar & Minimal Counter -->
+  <div class="fixed bottom-0 left-0 right-0 h-[3px] bg-slate-200/70 dark:bg-slate-800/80 z-50 pointer-events-none">
+    <div id="progress-bar" class="h-full w-[14.28%] bg-gradient-to-r from-indigo-600 via-violet-500 to-emerald-500"></div>
+  </div>
+  <div id="slide-counter" class="fixed bottom-3 right-5 px-3 py-1 rounded-full glass-card font-mono text-xs font-bold text-slate-500 dark:text-slate-400 z-50 pointer-events-none">
+    1 / 7
+  </div>
+
+  <script>
+    // Initialize Lucide Icons & Register GSAP MotionPathPlugin
+    lucide.createIcons();
+    gsap.registerPlugin(MotionPathPlugin);
+
+    // ==================== SLIDE NAVIGATION & THEME ====================
+    const slides = document.querySelectorAll('.slide');
+    const totalSlides = slides.length;
+    let currentSlide = 0;
+
+    function goToSlide(nextIndex) {
+      if (nextIndex < 0 || nextIndex >= totalSlides || nextIndex === currentSlide) return;
+
+      const outgoing = slides[currentSlide];
+      const incoming = slides[nextIndex];
+      const dir = nextIndex > currentSlide ? 1 : -1;
+      currentSlide = nextIndex;
+
+      // Hentikan tween lama agar navigasi cepat (maju-mundur) tidak membuat slide hilang
+      gsap.killTweensOf([outgoing, incoming]);
+      slides.forEach(sl => {
+        if (sl !== outgoing && sl !== incoming) {
+          sl.classList.remove('active');
+          gsap.set(sl, { opacity: 0 });
+        }
+      });
+
+      gsap.to(outgoing, {
+        opacity: 0,
+        y: -24 * dir,
+        scale: 0.98,
+        duration: 0.32,
+        ease: 'power2.in',
+        onComplete: () => {
+          if (slides[currentSlide] !== outgoing) outgoing.classList.remove('active');
+        }
+      });
+
+      incoming.classList.add('active');
+      gsap.fromTo(incoming,
+        { opacity: 0, y: 28 * dir, scale: 0.98 },
+        { opacity: 1, y: 0, scale: 1, duration: 0.45, ease: 'power3.out' }
+      );
+
+      document.getElementById('slide-counter').textContent = `${currentSlide + 1} / ${totalSlides}`;
+      gsap.to('#progress-bar', {
+        width: `${((currentSlide + 1) / totalSlides) * 100}%`,
+        duration: 0.45,
+        ease: 'power2.out'
+      });
+    }
+
+    // Click empty area on deck to advance slide
+    document.getElementById('deck').addEventListener('click', (e) => {
+      if (e.target.closest('button, .glass-card')) return;
+      if (currentSlide < totalSlides - 1) {
+        goToSlide(currentSlide + 1);
+      }
+    });
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', (e) => {
+      // Jangan bentrok dengan Ctrl/Cmd+F, Ctrl+T, dll.
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (['ArrowRight', 'Space', ' ', 'PageDown', 'ArrowLeft', 'Backspace', 'PageUp'].includes(e.key)
+          && document.activeElement && document.activeElement.tagName === 'BUTTON') {
+        document.activeElement.blur(); // cegah Spasi ikut menekan tombol simulasi yang masih fokus
+      }
+      if (['ArrowRight', 'Space', ' ', 'PageDown'].includes(e.key)) {
+        e.preventDefault();
+        goToSlide(currentSlide + 1);
+      } else if (['ArrowLeft', 'Backspace', 'PageUp'].includes(e.key)) {
+        e.preventDefault();
+        goToSlide(currentSlide - 1);
+      } else if (e.key.toLowerCase() === 'f') {
+        toggleFullscreen();
+      } else if (e.key.toLowerCase() === 't') {
+        toggleTheme();
+      }
+    });
+
+    function toggleTheme() {
+      document.documentElement.classList.toggle('dark');
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    // ==================== SLIDE 1: AMBIENT & KINETIC ENTRANCE ====================
+    function initSlide1Animations() {
+      gsap.from('.hero-stagger', {
+        y: 26,
+        opacity: 0,
+        duration: 0.75,
+        stagger: 0.12,
+        ease: 'power3.out'
+      });
+
+      const nodes = Array.from(document.querySelectorAll('#hero-constellation .const-node'));
+      const lines = Array.from(document.querySelectorAll('#hero-constellation .const-line path'));
+      const links = [[0, 1], [0, 2], [1, 3], [1, 4], [2, 5], [2, 6]];
+
+      // Latar opak di belakang node kotak (fill-nya transparan) supaya garis tidak tembus
+      nodes.forEach(n => {
+        const rect = n.querySelector('rect');
+        if (!rect) return;
+        const back = rect.cloneNode();
+        back.setAttribute('class', 'fill-slate-50 dark:fill-slate-950');
+        back.removeAttribute('stroke');
+        n.insertBefore(back, rect);
+      });
+
+      // Garis selalu menempel ke posisi node yang sedang melayang
+      const syncLines = () => {
+        links.forEach(([i, j], k) => {
+          const x1 = gsap.getProperty(nodes[i], 'x'), y1 = gsap.getProperty(nodes[i], 'y');
+          const x2 = gsap.getProperty(nodes[j], 'x'), y2 = gsap.getProperty(nodes[j], 'y');
+          lines[k].setAttribute('d', `M ${x1} ${y1} L ${x2} ${y2}`);
+        });
+      };
+      syncLines();
+      gsap.ticker.add(syncLines);
+
+      gsap.to('.const-node', {
+        y: '+=8',
+        duration: 2.6,
+        repeat: -1,
+        yoyo: true,
+        ease: 'sine.inOut',
+        stagger: { each: 0.25, from: 'random' }
+      });
+
+      gsap.to('.const-line path', {
+        strokeDashoffset: -24,
+        duration: 1.8,
+        repeat: -1,
+        ease: 'none'
+      });
+    }
+
+    // ==================== SLIDE 2: EFEK DOMINO PIPELINE ====================
+    let dominoTl = null;
+    function runDominoSimulation() {
+      if (dominoTl) dominoTl.kill();
+      resetDominoVisuals();
+
+      const btn = document.getElementById('btn-domino');
+      btn.disabled = true;
+      btn.classList.add('opacity-60');
+
+      dominoTl = gsap.timeline({
+        onComplete: () => {
+          btn.disabled = false;
+          btn.classList.remove('opacity-60');
+          document.getElementById('btn-domino-reset').classList.remove('hidden');
+        }
+      });
+
+      dominoTl
+        .to('#dom-card-1', { borderColor: '#F43F5E', y: -6, boxShadow: '0 16px 32px -10px rgba(244,63,94,0.28)', duration: 0.35 })
+        .to('#dom-energy-bar', { width: '36%', duration: 0.45, ease: 'power2.out' })
+        .to('#dom-card-2', { opacity: 1, borderColor: '#4F46E5', y: -6, boxShadow: '0 16px 32px -10px rgba(79,70,229,0.28)', duration: 0.35 })
+        .to('#dom-energy-bar', { width: '70%', duration: 0.45, ease: 'power2.out' })
+        .to('#dom-card-3', { opacity: 1, borderColor: '#10B981', y: -6, boxShadow: '0 16px 32px -10px rgba(16,185,129,0.28)', duration: 0.35 })
+        .to('#dom-energy-bar', { width: '100%', duration: 0.45, ease: 'power2.out' })
+        .to('#dom-warning', { opacity: 1, scale: 1.01, duration: 0.35, yoyo: true, repeat: 1 });
+    }
+
+    function resetDominoVisuals() {
+      gsap.set(['#dom-card-1', '#dom-card-2', '#dom-card-3'], { clearProps: 'all' });
+      document.getElementById('dom-card-2').classList.add('opacity-50');
+      document.getElementById('dom-card-3').classList.add('opacity-50');
+      gsap.set('#dom-energy-bar', { width: '0%' });
+    }
+
+    function resetDominoSimulation() {
+      if (dominoTl) dominoTl.kill();
+      resetDominoVisuals();
+      document.getElementById('btn-domino-reset').classList.add('hidden');
+    }
+
+    // ==================== SLIDE 3: ELIMINASI LAMBDA-PRODUCTIONS ====================
+    let lamStep = 0;
+    function nextLambdaStep() {
+      lamStep++;
+      const btn = document.getElementById('btn-lam-step');
+      const log = document.getElementById('lam-log');
+
+      if (lamStep === 1) {
+        document.getElementById('nullable-placeholder').classList.add('hidden');
+        document.getElementById('nb-token-A').classList.remove('hidden');
+        gsap.from('#nb-token-A', { scale: 0.4, y: -25, opacity: 0, duration: 0.45, ease: 'back.out(1.7)' });
+
+        document.getElementById('lam-a-lam').classList.add('!bg-amber-500/20', '!text-amber-600', 'dark:!text-amber-400', '!border-amber-500/40');
+
+        document.getElementById('lam-ind-1').classList.replace('text-slate-400', 'text-amber-500');
+        log.innerHTML = '<strong>Langkah 1:</strong> <span class="font-mono font-bold text-amber-500">D → λ</span> membuat <span class="font-mono">D</span> nullable. Tidak ada aturan lain yang seluruh ruas kanannya nullable (<span class="font-mono">S → AD</span> butuh A), jadi <span class="font-mono">V_N = {D}</span>.';
+        btn.innerHTML = '<i data-lucide="play" class="w-4 h-4"></i><span>Langkah 2: Pecah Kombinasi</span>';
+        lucide.createIcons();
+      } else if (lamStep === 2) {
+        const newPills = ['lam-s-comb1'];
+        newPills.forEach(id => document.getElementById(id).classList.remove('hidden'));
+        gsap.from(newPills.map(id => `#${id}`), {
+          scale: 0.7,
+          opacity: 0,
+          duration: 0.4,
+          stagger: 0.08,
+          ease: 'back.out(1.6)'
+        });
+
+        document.getElementById('lam-ind-2').classList.replace('text-slate-400', 'text-emerald-500');
+        log.innerHTML = '<strong>Langkah 2:</strong> <span class="font-mono">S → AD</span> dengan D diganti λ melahirkan <span class="font-mono font-bold text-emerald-500">S → A</span>, sebuah unit production baru. <span class="font-mono">D → b | bE</span> tidak butuh tambahan.';
+        btn.innerHTML = '<i data-lucide="trash-2" class="w-4 h-4"></i><span>Langkah 3: Hapus Aturan λ</span>';
+        btn.classList.replace('bg-indigo-600', 'bg-rose-600');
+        btn.classList.replace('hover:bg-indigo-700', 'hover:bg-rose-700');
+        lucide.createIcons();
+      } else if (lamStep === 3) {
+        const targets = ['#lam-a-lam'];
+        targets.forEach(sel => {
+          const el = document.querySelector(sel);
+          el.classList.add('line-through', '!bg-rose-500/15', '!text-rose-500', '!border-rose-500/30');
+        });
+        gsap.to(targets, {
+          opacity: 0.35,
+          scale: 0.92,
+          duration: 0.45,
+          ease: 'power2.out'
+        });
+
+        document.getElementById('lam-ind-3').classList.replace('text-slate-400', 'text-rose-500');
+        log.innerHTML = '<strong class="text-emerald-600 dark:text-emerald-400">Tahap 1 Selesai!</strong> <span class="font-mono">D → λ</span> dicoret. Hasil G₁: <span class="font-mono">S → AD | A</span> dan seterusnya. Perhatikan <span class="font-mono font-bold text-indigo-500">S → A</span>, yang diproses di Tahap 2.';
+        btn.classList.add('hidden');
+        document.getElementById('btn-lam-reset').classList.remove('hidden');
+      }
+    }
+
+    function resetLambdaStep() {
+      lamStep = 0;
+      document.getElementById('nullable-placeholder').classList.remove('hidden');
+      const tokenA = document.getElementById('nb-token-A');
+      tokenA.classList.add('hidden');
+      gsap.set(tokenA, { clearProps: 'all' });
+
+      ['lam-s-comb1'].forEach(id => {
+        const el = document.getElementById(id);
+        el.classList.add('hidden');
+        gsap.set(el, { clearProps: 'all' });
+      });
+
+      const lamA = document.getElementById('lam-a-lam');
+      lamA.className = 'rule-pill bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700';
+      gsap.set(lamA, { clearProps: 'all' });
+
+      ['lam-ind-1', 'lam-ind-2', 'lam-ind-3'].forEach(id => {
+        const el = document.getElementById(id);
+        el.className = 'py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-400 font-bold';
+      });
+
+      const btn = document.getElementById('btn-lam-step');
+      btn.className = 'inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-lg shadow-indigo-500/25 hover:-translate-y-0.5 active:scale-95 transition-all cursor-pointer';
+      btn.innerHTML = '<i data-lucide="play" class="w-4 h-4"></i><span>Langkah 1: Deteksi Nullable</span>';
+      document.getElementById('btn-lam-reset').classList.add('hidden');
+      document.getElementById('lam-log').innerHTML = 'Klik <strong>"Langkah 1: Deteksi Nullable"</strong> untuk mengidentifikasi variabel yang dapat menurunkan string kosong <span class="font-mono">λ</span> baik secara langsung maupun tidak langsung.';
+      lucide.createIcons();
+    }
+
+    // ==================== SLIDE 4: UNIT PRODUCTIONS MOTIONPATH ====================
+    let unitTl = null;
+    function runUnitMotionPath() {
+      if (unitTl) unitTl.kill();
+      resetUnitVisuals();
+
+      const btn = document.getElementById('btn-unit-run');
+      const log = document.getElementById('u-log');
+      btn.disabled = true;
+      btn.classList.add('opacity-60');
+
+      const packet = document.getElementById('u-packet');
+      gsap.set(packet, { opacity: 1, x: 70, y: 115 });
+
+      unitTl = gsap.timeline({
+        onComplete: () => {
+          gsap.to(packet, { opacity: 0, duration: 0.3 });
+          btn.disabled = false;
+          btn.classList.remove('opacity-60');
+          document.getElementById('btn-unit-reset').classList.remove('hidden');
+          log.innerHTML = '<strong class="text-emerald-600 dark:text-emerald-400">Propagasi Selesai!</strong> Seluruh panah unit <span class="font-mono text-rose-500">S → A → B → C</span> terputus dan digantikan produksi terminal langsung.';
+        }
+      });
+
+      const lightNode = (id) => gsap.to(`#u-node-${id} circle`, { stroke: '#10B981', duration: 0.3 });
+
+      unitTl
+        // FASE 1 (kiri -> kanan): telusuri rantai unit dari S untuk menemukan pasangan A ⇒* B
+        .add(() => {
+          log.innerHTML = '<strong>Fase 1:</strong> Telusuri rantai unit dari <span class="font-mono font-bold">S</span> mengikuti arah panah untuk mencari semua variabel yang terjangkau lewat produksi unit...';
+          lightNode('S');
+        })
+        .to(packet, { motionPath: { path: '#u-path-SA', align: '#u-path-SA', alignOrigin: [0.5, 0.5] }, duration: 0.65, ease: 'power2.inOut' })
+        .add(() => { lightNode('A'); gsap.to('#u-path-SA', { stroke: '#10B981', duration: 0.3 }); })
+        .to(packet, { motionPath: { path: '#u-path-AB', align: '#u-path-AB', alignOrigin: [0.5, 0.5] }, duration: 0.65, ease: 'power2.inOut' })
+        .add(() => { lightNode('B'); gsap.to('#u-path-AB', { stroke: '#10B981', duration: 0.3 }); })
+        .to(packet, { motionPath: { path: '#u-path-BC', align: '#u-path-BC', alignOrigin: [0.5, 0.5] }, duration: 0.65, ease: 'power2.inOut' })
+        .add(() => {
+          lightNode('C');
+          gsap.to('#u-path-BC', { stroke: '#10B981', duration: 0.3 });
+          log.innerHTML = '<strong>Fase 1 selesai:</strong> <span class="font-mono">S ⇒* A, S ⇒* B, S ⇒* C</span> (demikian pula <span class="font-mono">A ⇒* B, A ⇒* C, B ⇒* C</span>). Sekarang tiap kepala aturan menyalin produksi non-unit dari variabel tujuannya.';
+        })
+        .set(packet, { x: 490, y: 115 }, '+=0.9')
+
+        // FASE 2: salin produksi non-unit ke kepala aturan
+        // Hop 1: C -> B
+        .add(() => { log.innerHTML = 'Paket terminal <span class="font-mono font-bold text-emerald-500">c</span> bergerak dari <strong>C → B</strong>...'; })
+        .to(packet, {
+          motionPath: { path: '#rev-CB', align: '#rev-CB', alignOrigin: [0.5, 0.5] },
+          duration: 0.75,
+          ease: 'power2.inOut'
+        })
+        .add(() => {
+          document.getElementById('u-badge-text-B').textContent = 'b | c';
+          document.getElementById('ur-B-old').classList.add('line-through', 'opacity-40');
+          document.getElementById('ur-B-new').classList.remove('hidden');
+        })
+        .to(['#u-path-BC', '#u-lbl-BC'], { opacity: 0.15, strokeDasharray: '5 5', duration: 0.3 })
+
+        // Hop 2: B -> A
+        .add(() => { log.innerHTML = 'Paket gabungan <span class="font-mono font-bold text-emerald-500">b | c</span> bergerak dari <strong>B → A</strong>...'; })
+        .to(packet, {
+          motionPath: { path: '#rev-BA', align: '#rev-BA', alignOrigin: [0.5, 0.5] },
+          duration: 0.75,
+          ease: 'power2.inOut'
+        })
+        .fromTo('#u-badge-A', { opacity: 0, y: 186 }, { opacity: 1, y: 178, duration: 0.35, ease: 'power2.out' })
+        .add(() => {
+          document.getElementById('ur-A-old').classList.add('line-through', 'opacity-40');
+          document.getElementById('ur-A-new').classList.remove('hidden');
+        })
+        .to(['#u-path-AB', '#u-lbl-AB'], { opacity: 0.15, strokeDasharray: '5 5', duration: 0.3 })
+
+        // Hop 3: A -> S
+        .add(() => { log.innerHTML = 'Paket <span class="font-mono font-bold text-emerald-500">b | c</span> diteruskan dari <strong>A → S</strong>...'; })
+        .to(packet, {
+          motionPath: { path: '#rev-AS', align: '#rev-AS', alignOrigin: [0.5, 0.5] },
+          duration: 0.75,
+          ease: 'power2.inOut'
+        })
+        .fromTo('#u-badge-S', { opacity: 0, y: 186 }, { opacity: 1, y: 178, duration: 0.35, ease: 'power2.out' })
+        .add(() => {
+          document.getElementById('ur-S-old').classList.add('line-through', 'opacity-40');
+          document.getElementById('ur-S-new').classList.remove('hidden');
+        })
+        .to(['#u-path-SA', '#u-lbl-SA'], { opacity: 0.15, strokeDasharray: '5 5', duration: 0.3 });
+    }
+
+    function resetUnitVisuals() {
+      gsap.set('#u-packet', { opacity: 0 });
+      gsap.set(['#u-path-SA', '#u-lbl-SA', '#u-path-AB', '#u-lbl-AB', '#u-path-BC', '#u-lbl-BC'], { opacity: 1, strokeDasharray: 'none' });
+      gsap.set(['#u-path-SA', '#u-path-AB', '#u-path-BC'], { clearProps: 'stroke' });
+      gsap.set(['#u-node-S circle', '#u-node-A circle', '#u-node-B circle', '#u-node-C circle'], { clearProps: 'stroke' });
+      gsap.set(['#u-badge-A', '#u-badge-S'], { opacity: 0 });
+      document.getElementById('u-badge-text-B').textContent = 'b';
+      ['S', 'A', 'B'].forEach(v => {
+        document.getElementById(`ur-${v}-old`).classList.remove('line-through', 'opacity-40');
+        document.getElementById(`ur-${v}-new`).classList.add('hidden');
+      });
+    }
+
+    function resetUnitMotionPath() {
+      if (unitTl) unitTl.kill();
+      resetUnitVisuals();
+      document.getElementById('btn-unit-reset').classList.add('hidden');
+      document.getElementById('u-log').innerHTML = 'Klik <strong>"Jalankan Propagasi Node"</strong>: bola menelusuri <span class="font-mono font-bold">S → A → B → C</span> mencari pasangan unit, lalu produksi non-unit disalin ke kepala aturan.';
+    }
+
+    // ==================== SLIDE 5: NON-GENERATING VARIABLES ====================
+    let genTl = null;
+    const GV = ['S','A','B','C','D','E'];
+    function runGeneratingTest() {
+      if (genTl) genTl.kill();
+      resetGeneratingVisuals();
+      const btn = document.getElementById('btn-gen-run'), log = document.getElementById('gen-log'), sd = document.getElementById('gen-set-display');
+      btn.disabled = true; btn.classList.add('opacity-60');
+      const ok = ['S','A','B','C','D'].map(v => '#gcard-' + v);
+      genTl = gsap.timeline({ onComplete: () => { btn.disabled = false; btn.classList.remove('opacity-60'); document.getElementById('btn-gen-reset').classList.remove('hidden'); } });
+      genTl.to(ok, { borderColor: '#10B981', backgroundColor: 'rgba(16, 185, 129, 0.12)', scale: 1.04, duration: 0.4, stagger: 0.15 })
+        .add(() => {
+          ['S','A','B','C','D'].forEach(v => document.getElementById('gstat-' + v).innerHTML = '<span class="text-emerald-500 font-bold">✓ ∈ T*</span>');
+          sd.textContent = 'V_G = { S, A, B, C, D }';
+          sd.classList.replace('text-slate-400', 'text-emerald-500');
+          log.innerHTML = '<strong>Iterasi 1:</strong> S, A, B, C, dan D masing-masing punya produksi yang seluruhnya terminal (<span class="font-mono">b</span> atau <span class="font-mono">c</span>). Iterasi 2 tidak menambah apa pun.';
+        })
+        .to(ok, { scale: 1, duration: 0.25 })
+        .to('#gcard-E', { borderColor: '#F43F5E', backgroundColor: 'rgba(244, 63, 94, 0.14)', duration: 0.25 }, '+=0.3')
+        .to('#gcard-E', { x: -6, duration: 0.07, repeat: 5, yoyo: true, ease: 'sine.inOut' })
+        .add(() => {
+          document.getElementById('gstat-E').innerHTML = '<span class="text-rose-500 font-bold">✕ tanpa basis</span>';
+          document.getElementById('gr-D-E').classList.add('line-through', '!bg-rose-500/15', '!text-rose-500');
+          log.innerHTML = '<strong class="text-rose-500">E dieliminasi!</strong> <span class="font-mono">E → bE</span> hanya memanggil dirinya sendiri, sehingga <span class="font-mono">D → bE</span> ikut dibuang. Hasil G₃: S → AD | b | c; A → b | c; B → b | c; C → c; D → b.';
+        })
+        .to(['#gcard-E', '#gr-row-E'], { opacity: 0.32, scale: 0.96, duration: 0.45 }, '+=0.35');
+    }
+
+    function resetGeneratingVisuals() {
+      GV.forEach(v => { gsap.set('#gcard-' + v, { clearProps: 'all' }); document.getElementById('gstat-' + v).textContent = 'Menunggu...'; });
+      gsap.set('#gr-row-E', { clearProps: 'all' });
+      document.getElementById('gr-D-E').className = 'rule-pill bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700';
+      const sd = document.getElementById('gen-set-display');
+      sd.textContent = 'V_G = { ? }';
+      sd.className = 'p-4 rounded-2xl bg-slate-100/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 font-mono text-lg font-bold text-slate-400 mb-5';
+    }
+
+    function resetGeneratingTest() {
+      if (genTl) genTl.kill();
+      resetGeneratingVisuals();
+      document.getElementById('btn-gen-reset').classList.add('hidden');
+      document.getElementById('gen-log').innerHTML = 'Klik <strong>"Uji Variabel Generating"</strong> untuk melihat variabel mana yang bisa menurunkan terminal murni.';
+    }
+
+    // ==================== SLIDE 6: UNREACHABLE SYMBOLS (BFS RADAR) ====================
+    let bfsTl = null;
+    function runBfsRadar() {
+      if (bfsTl) bfsTl.kill();
+      resetBfsVisuals();
+      const btn = document.getElementById('btn-bfs-run'), log = document.getElementById('bfs-log');
+      btn.disabled = true; btn.classList.add('opacity-60');
+      const em = (id) => { const e = document.getElementById(id); e.setAttribute('stroke', '#10B981'); e.setAttribute('marker-end', 'url(#bfs-arr-em)'); };
+      const ok = (v) => { document.getElementById('bfs-circ-' + v).setAttribute('stroke', '#10B981'); document.getElementById('bfs-tag-' + v).innerHTML = '<span class="text-emerald-500 font-bold">✓ Reachable</span>'; };
+      bfsTl = gsap.timeline({ onComplete: () => { btn.disabled = false; btn.classList.remove('opacity-60'); document.getElementById('btn-bfs-reset').classList.remove('hidden'); } });
+      bfsTl.set('#radar-S', { attr: { r: 26 }, opacity: 0.9 })
+        .to('#radar-S', { attr: { r: 62 }, opacity: 0, duration: 0.75, ease: 'power2.out' })
+        .add(() => { ok('S'); log.innerHTML = '<strong>Gelombang 0:</strong> mulai dari <span class="font-mono font-bold text-emerald-500">S</span>.'; }, '<')
+        .add(() => { em('bfs-edge-SA'); em('bfs-edge-SD'); })
+        .set(['#radar-A', '#radar-D'], { attr: { r: 26 }, opacity: 0.9 })
+        .to(['#radar-A', '#radar-D'], { attr: { r: 62 }, opacity: 0, duration: 0.75, ease: 'power2.out' })
+        .add(() => { ok('A'); ok('D'); log.innerHTML = '<strong>Gelombang 1:</strong> <span class="font-mono">S → AD</span> menjangkau <span class="font-mono font-bold text-emerald-500">A</span> dan <span class="font-mono font-bold text-emerald-500">D</span>. Produksi keduanya hanya berisi terminal, gelombang berhenti.'; }, '<')
+        .to('#bfs-isolated-group', { opacity: 0.22, y: 8, duration: 0.55, ease: 'power2.out' }, '+=0.25')
+        .to(['#bfs-rule-B', '#bfs-rule-C'], { opacity: 0.35, duration: 0.4 }, '<')
+        .add(() => {
+          const t = document.getElementById('bfs-iso-tag'); t.textContent = 'UNREACHABLE!'; t.setAttribute('fill', '#F43F5E');
+          ['B', 'C'].forEach(v => { document.getElementById('bfs-rule-' + v).classList.add('line-through'); document.getElementById('bfs-tag-' + v).innerHTML = '<span class="text-rose-500 font-bold">✕ Terpotong</span>'; });
+          log.innerHTML = '<strong class="text-emerald-600 dark:text-emerald-400">Penyederhanaan tuntas!</strong> B dan C dibuang. Hasil akhir G₄: <span class="font-mono">S → AD | b | c; A → b | c; D → b</span>.';
+        }, '<');
+    }
+
+    function resetBfsVisuals() {
+      gsap.set(['#radar-S', '#radar-A', '#radar-D'], { opacity: 0, attr: { r: 26 } });
+      gsap.set('#bfs-isolated-group', { clearProps: 'all' });
+      gsap.set(['#bfs-rule-B', '#bfs-rule-C'], { clearProps: 'all' });
+      document.getElementById('bfs-circ-S').setAttribute('stroke', '#4F46E5');
+      ['A', 'D', 'B', 'C'].forEach(v => document.getElementById('bfs-circ-' + v).setAttribute('stroke', '#64748B'));
+      ['bfs-edge-SA', 'bfs-edge-SD'].forEach(id => { const e = document.getElementById(id); e.setAttribute('stroke', '#64748B'); e.setAttribute('marker-end', 'url(#bfs-arr)'); });
+      const t = document.getElementById('bfs-iso-tag'); t.textContent = 'Tanpa jalur masuk'; t.setAttribute('fill', '#64748B');
+      ['B', 'C'].forEach(v => document.getElementById('bfs-rule-' + v).classList.remove('line-through'));
+      document.getElementById('bfs-tag-S').textContent = 'Start';
+      ['A', 'D', 'B', 'C'].forEach(v => document.getElementById('bfs-tag-' + v).textContent = 'Pending');
+    }
+
+    function resetBfsRadar() {
+      if (bfsTl) bfsTl.kill();
+      resetBfsVisuals();
+      document.getElementById('btn-bfs-reset').classList.add('hidden');
+      document.getElementById('bfs-log').innerHTML = 'Klik <strong>"Jalankan Gelombang BFS dari S"</strong>. B dan C akan terputus karena rantai unit S → A → B → C sudah dihapus di Tahap 2.';
+    }
+
+    // ==================== SLIDE 7: END-TO-END CASE STUDY ====================
+    // Pola animasi sama dengan Slide 3: aturan baru "pop" masuk (hijau),
+    // aturan yang gugur dicoret merah lalu memudar, bukan render ulang seluruh kartu.
+    const PILL_BASE = 'rule-pill border whitespace-nowrap overflow-hidden ';
+    const PILL_STATE = {
+      neutral:  'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700',
+      nullable: 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30',
+      fresh:    'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30',
+      warn:     'bg-rose-500/10 text-rose-500 border-rose-500/30',
+      dead:     'bg-rose-500/15 text-rose-500 border-rose-500/30 line-through'
+    };
+
+    // add = fase kemunculan, rem = fase penghapusan, first = tanpa prefix "|"
+    const e2eRows = [
+      { lhs: 'S', tokens: [ { t: 'AD', first: true }, { t: 'A', add: 1, rem: 2 }, { t: 'b', add: 2 }, { t: 'c', add: 2 } ]},
+      { lhs: 'A', tokens: [ { t: 'B', first: true, rem: 2 }, { t: 'b', add: 2 }, { t: 'c', add: 2 } ]},
+      { lhs: 'B', rem: 3, unreachableAt: 2, tokens: [ { t: 'b', first: true, rem: 3 }, { t: 'C', rem: 2 }, { t: 'c', add: 2, rem: 3 } ]},
+      { lhs: 'C', rem: 3, unreachableAt: 2, tokens: [ { t: 'c', first: true, rem: 3 } ]},
+      { lhs: 'D', tokens: [ { t: 'b', first: true }, { t: 'bE', rem: 3 }, { t: 'λ', nullable: true, rem: 1 } ]},
+      { lhs: 'E', rem: 3, tokens: [ { t: 'bE', first: true, rem: 3 } ]}
+    ];
+
+    const e2eData = [
+      { badge: 'Kondisi Awal: Tata Bahasa G',
+        btnHtml: '<i data-lucide="play" class="w-4 h-4"></i><span>Jalankan Fase 1: Hapus λ</span>',
+        btnColor: 'bg-indigo-600 hover:bg-indigo-700 shadow-indigo-500/25',
+        log: 'Soal yang sama dipakai di semua tahap. Satu-satunya variabel <em>nullable</em> adalah <span class="font-mono font-bold text-amber-500">D</span> (<span class="font-mono">D → λ</span>). S tidak nullable, sehingga λ ∉ L(G).' },
+      { badge: 'Fase 1 Selesai: Bebas λ-Productions (G₁)',
+        btnHtml: '<i data-lucide="play" class="w-4 h-4"></i><span>Jalankan Fase 2: Hapus Unit</span>',
+        btnColor: 'bg-indigo-600 hover:bg-indigo-700 shadow-indigo-500/25',
+        log: '<span class="font-mono">D → λ</span> dihapus. Ekspansi <span class="font-mono">S → AD</span> melahirkan <span class="font-mono font-bold text-emerald-500">S → A</span>, unit production baru yang melengkapi rantai <span class="font-mono">S → A → B → C</span>.' },
+      { badge: 'Fase 2 Selesai: Bebas Unit Productions (G₂)',
+        btnHtml: '<i data-lucide="play" class="w-4 h-4"></i><span>Jalankan Fase 3: Hapus Useless</span>',
+        btnColor: 'bg-indigo-600 hover:bg-indigo-700 shadow-indigo-500/25',
+        log: 'Rantai unit disubstitusi: S dan A menerima <span class="font-mono">b | c</span>, B menerima <span class="font-mono">c</span>. Akibatnya <span class="font-mono font-bold text-rose-500">B</span> dan <span class="font-mono font-bold text-rose-500">C</span> tidak lagi dirujuk dari S (unreachable).' },
+      { badge: 'Fase 3 Selesai: Grammar Bersih (G₄, Siap ke CNF)',
+        btnHtml: '<i data-lucide="rotate-ccw" class="w-4 h-4"></i><span>Ulangi Studi Kasus</span>',
+        btnColor: 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-500/25',
+        log: '<strong class="text-emerald-600 dark:text-emerald-400">Selesai!</strong> E non-generating (<span class="font-mono">E → bE</span>) dan B, C unreachable dibuang. Hasil: <span class="font-mono font-bold">S → AD | b | c; A → b | c; D → b</span>. Bahasanya tetap {b, c, bb, cb}.' }
+    ];
+
+    let e2ePhase = 0;
+    let e2eBusy = false;
+    let e2eTl = null;
+
+    function setPillState(tok, state) {
+      tok.state = state;
+      tok.el.className = PILL_BASE + PILL_STATE[state];
+    }
+
+    function buildEndToEnd() {
+      const container = document.getElementById('e2e-cards');
+      container.innerHTML = '';
+      e2eRows.forEach(row => {
+        const rowEl = document.createElement('div');
+        rowEl.className = 'e2e-rule-card p-3.5 rounded-2xl bg-slate-100/85 dark:bg-slate-900/85 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-2 overflow-hidden';
+
+        const lhs = document.createElement('span');
+        lhs.className = 'font-bold text-indigo-600 dark:text-indigo-400 min-w-[2.5rem] mr-1';
+        lhs.textContent = row.lhs + ' →';
+        rowEl.appendChild(lhs);
+
+        row.tokens.forEach(tok => {
+          tok.el = document.createElement('span');
+          tok.el.textContent = (tok.first ? '' : '| ') + tok.t;
+          setPillState(tok, tok.nullable ? 'nullable' : 'neutral');
+          if (tok.add) tok.el.style.display = 'none';
+          rowEl.appendChild(tok.el);
+        });
+
+        if (row.unreachableAt) {
+          row.tagEl = document.createElement('span');
+          row.tagEl.className = 'ml-auto text-xs font-bold text-rose-500 whitespace-nowrap';
+          row.tagEl.textContent = 'Unreachable dari S!';
+          row.tagEl.style.display = 'none';
+          rowEl.appendChild(row.tagEl);
+        }
+
+        row.el = rowEl;
+        container.appendChild(rowEl);
+      });
+    }
+
+    function setE2eText(phase, animate) {
+      const data = e2eData[phase];
+      const badge = document.getElementById('e2e-badge');
+      const log = document.getElementById('e2e-log');
+      const apply = () => { badge.textContent = data.badge; log.innerHTML = data.log; };
+      if (!animate) { apply(); return; }
+      gsap.to([badge, log], {
+        opacity: 0, duration: 0.15,
+        onComplete: () => { apply(); gsap.to([badge, log], { opacity: 1, duration: 0.35, ease: 'power2.out' }); }
+      });
+    }
+
+    function setE2eButton(phase) {
+      const data = e2eData[phase];
+      const btn = document.getElementById('btn-e2e-step');
+      btn.className = `inline-flex items-center gap-2 px-4 py-2 rounded-xl ${data.btnColor} text-white font-bold text-sm shadow-lg hover:-translate-y-0.5 active:scale-95 transition-all cursor-pointer`;
+      btn.innerHTML = data.btnHtml;
+      lucide.createIcons();
+    }
+
+    function setPhasePill(i, status) {
+      const pill = document.getElementById(`e2e-pill-${i}`);
+      const span = pill.querySelector('span:last-child');
+      const base = 'p-3 rounded-xl border flex items-center justify-between text-xs font-bold transition-colors duration-300 ';
+      if (status === 'done') {
+        pill.className = base + 'bg-emerald-500/10 border-emerald-500/40';
+        span.textContent = '✓ Selesai';
+        span.className = 'font-mono text-emerald-500 font-bold';
+        gsap.fromTo(pill, { scale: 0.97 }, { scale: 1, duration: 0.35, ease: 'back.out(2)' });
+      } else if (status === 'running') {
+        pill.className = base + 'bg-amber-500/10 border-amber-500/40';
+        span.textContent = 'Berjalan…';
+        span.className = 'font-mono text-amber-500 font-bold';
+      } else {
+        pill.className = base + 'bg-slate-100/80 dark:bg-slate-900/80 border-slate-200 dark:border-slate-800';
+        span.textContent = 'Menunggu';
+        span.className = 'font-mono text-slate-400';
+      }
+    }
+
+    function runEndToEndPhase(p) {
+      e2eBusy = true;
+      const btn = document.getElementById('btn-e2e-step');
+      btn.disabled = true;
+      btn.classList.add('opacity-60');
+      setPhasePill(p, 'running');
+
+      const adds = [], rems = [], rowsToDrop = [], tags = [];
+      e2eRows.forEach(row => {
+        if (row.rem === p) rowsToDrop.push(row);
+        if (row.unreachableAt === p) tags.push(row);
+        row.tokens.forEach(tok => {
+          if (tok.add === p) adds.push(tok);
+          if (tok.rem === p) rems.push(tok);
+        });
+      });
+      const pillsToCollapse = rems.filter(tok => !rowsToDrop.some(r => r.tokens.includes(tok)));
+
+      e2eTl = gsap.timeline({
+        onComplete: () => {
+          setPhasePill(p, 'done');
+          e2ePhase = p;
+          setE2eButton(p);
+          btn.disabled = false;
+          btn.classList.remove('opacity-60');
+          e2eBusy = false;
+        }
+      });
+
+      // 0. Ganti badge + log, redupkan warna hijau fase sebelumnya
+      e2eTl.add(() => {
+        setE2eText(p, true);
+        e2eRows.forEach(r => r.tokens.forEach(t => { if (t.state === 'fresh') setPillState(t, 'neutral'); }));
+      });
+
+      // 1. Aturan baru muncul (pop, hijau) -- seperti "Langkah 2" di slide 3
+      if (adds.length) {
+        e2eTl.add(() => {
+          adds.forEach(t => { t.el.style.display = ''; setPillState(t, 'fresh'); });
+          gsap.set(adds.map(t => t.el), { opacity: 0, scale: 0.7 });
+        }, '+=0.3');
+        e2eTl.to(adds.map(t => t.el), {
+          opacity: 1, scale: 1, duration: 0.4, stagger: 0.08, ease: 'back.out(1.6)'
+        });
+      }
+
+      // 2. Aturan yang gugur dicoret merah lalu meredup -- seperti "Langkah 3" di slide 3
+      if (rems.length) {
+        e2eTl.add(() => rems.forEach(t => setPillState(t, 'dead')), '+=0.35');
+        e2eTl.to(rems.map(t => t.el), { opacity: 0.35, scale: 0.92, duration: 0.45, ease: 'power2.out' });
+      }
+
+      // 3a. Penanda variabel tak terjangkau (fase 2)
+      tags.forEach(row => {
+        e2eTl.add(() => {
+          row.tokens.forEach(t => setPillState(t, 'warn'));
+          row.tagEl.style.display = '';
+          gsap.set(row.tagEl, { opacity: 0, scale: 0.7 });
+        }, '+=0.3');
+        e2eTl.to(row.tagEl, { opacity: 1, scale: 1, duration: 0.4, ease: 'back.out(1.6)' });
+      });
+
+      // 3b. Pill yang dicoret menyusut halus sampai hilang
+      if (pillsToCollapse.length) {
+        e2eTl.to(pillsToCollapse.map(t => t.el), {
+          opacity: 0, scale: 0.6, width: 0, paddingLeft: 0, paddingRight: 0, marginLeft: -8, borderWidth: 0,
+          duration: 0.45, ease: 'power2.in'
+        }, '+=0.5');
+        e2eTl.add(() => pillsToCollapse.forEach(t => { t.el.style.display = 'none'; }));
+      }
+
+      // 3c. Baris variabel yang sepenuhnya useless (D) menutup
+      if (rowsToDrop.length) {
+        const rowEls = rowsToDrop.map(r => r.el);
+        e2eTl.to(rowEls, {
+          opacity: 0, height: 0, paddingTop: 0, paddingBottom: 0, marginTop: 0, borderWidth: 0,
+          duration: 0.55, ease: 'power2.inOut'
+        }, '+=0.5');
+        e2eTl.add(() => rowEls.forEach(el => { el.style.display = 'none'; }));
+      }
+
+      e2eTl.add(() => {}, '+=0.25'); // jeda napas sebelum tombol aktif
+    }
+
+    function resetEndToEnd() {
+      e2ePhase = 0;
+      buildEndToEnd();
+      setE2eText(0, false);
+      setE2eButton(0);
+      for (let i = 1; i <= 3; i++) setPhasePill(i, 'wait');
+      gsap.from('.e2e-rule-card', { y: 14, opacity: 0, duration: 0.38, stagger: 0.06, ease: 'power2.out' });
+    }
+
+    function nextEndToEndPhase() {
+      if (e2eBusy) return;
+      if (e2ePhase >= e2eData.length - 1) { resetEndToEnd(); return; }
+      runEndToEndPhase(e2ePhase + 1);
+    }
+
+    function initEndToEnd() {
+      buildEndToEnd();
+      setE2eText(0, false);
+      setE2eButton(0);
+    }
+
+    // Boot Application
+    window.addEventListener('DOMContentLoaded', () => {
+      initSlide1Animations();
+      initEndToEnd();
+    });
+  </script>
+</body>
+</html>

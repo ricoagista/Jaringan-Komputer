@@ -12,7 +12,7 @@ Jaringan-Komputer/
 ├── modul_1/   → IP Addressing & Subnetting
 ├── modul_2/   → Switch Concepts, VLANs, and Inter-VLAN Routing
 ├── modul_3/   → Etherchannel Concepts Operation
-├── modul_4/   → Layanan Jaringan (DHCP, DNS, Web Server)
+├── modul_4/   → Available and Reliable Networks
 ├── modul_5/   → Network Security & Access Control List (ACL)
 ├── modul_6/   → Monitoring & Troubleshooting Jaringan
 └── Tugas/     → Tugas Praktikum / Final Project
@@ -28,7 +28,7 @@ Jaringan-Komputer/
 | [Modul 1](./modul_1/) | IP Addressing & Subnetting | • `Modul 1 - IP Addressing & Subnetting.pdf`<br>• `Modul-1-Jarkom.pdf`<br>• [`assignment/`](./modul_1/assignment/) (`Assignment-Rico-202410370110433.pka`)<br>• [`demo/`](./modul_1/demo/) (`Demo-Rico-202410370110433.pka`) |
 | [Modul 2](./modul_2/) | Switch Concepts, VLANs, and Inter-VLAN Routing | • `Modul 2 - Switch Concepts, VLANs, and Inter-VLAN Routing.pdf`<br>• [`assignment/`](./modul_2/assignment/) (`Assignment-Rico-433.pdf`, `Assignment-Rico-433.pka`)<br>• [`codelab/`](./modul_2/codelab/) (`CODELAB-1.pka`)<br>• [`demo/`](./modul_2/demo/) (`DEMO-3.6.1-Implement-VLANs-and-Trunking.pka`) |
 | [Modul 3](./modul_3/) | Etherchannel Concepts Operation | • `Modul 3 - Etherchannel Concepts Operation.pdf`<br>• [`codelab/`](./modul_3/codelab/) (`6.2.4-Configure-EtherChannel.pka`, `6.2.4-Configure-EtherChannel.pdf`)<br>• [`demo/`](./modul_3/demo/) (`6.3.4-Troubleshoot-EtherChannel.pka`) |
-| [Modul 4](./modul_4/) | - | - |
+| [Modul 4](./modul_4/) | Available and Reliable Networks | • `Modul 4 - Available and Reliable Networks.pdf`<br>• [`Codelab/`](./modul_4/Codelab/) (`7.2.10-Configure-DHCPv4.pka`)<br>• [`Demo/`](./modul_4/Demo/) (`1-7.2.10-Configure-DHCPv4.pka`, `7.2.10-Configure-DHCPv4.pka`, `7.4.1-Implement-DHCPv4.pka`, `rencana_isi_ppt1.html`) |
 | [Modul 5](./modul_5/) | - | - |
 | [Modul 6](./modul_6/) | - | - |
 
