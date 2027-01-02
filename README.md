@@ -15,6 +15,7 @@ Jaringan-Komputer/
 ├── modul_4/   → Available and Reliable Networks
 ├── modul_5/   → Port Security Implementation and Switch Security Configuration
 ├── modul_6/   → Configure a Wireless Network
+├── UAP/       → Ujian Akhir Praktikum
 └── Tugas/     → Tugas Praktikum / Final Project
 ```
 
@@ -30,7 +31,8 @@ Jaringan-Komputer/
 | [Modul 3](./modul_3/) | Etherchannel Concepts Operation | • `Modul 3 - Etherchannel Concepts Operation.pdf`<br>• [`codelab/`](./modul_3/codelab/) (`6.2.4-Configure-EtherChannel.pka`, `6.2.4-Configure-EtherChannel.pdf`)<br>• [`demo/`](./modul_3/demo/) (`6.3.4-Troubleshoot-EtherChannel.pka`) |
 | [Modul 4](./modul_4/) | Available and Reliable Networks | • `Modul 4 - Available and Reliable Networks.pdf`<br>• [`Codelab/`](./modul_4/Codelab/) (`7.2.10-Configure-DHCPv4.pka`)<br>• [`Demo/`](./modul_4/Demo/) (`1-7.2.10-Configure-DHCPv4.pka`, `7.2.10-Configure-DHCPv4.pka`, `7.4.1-Implement-DHCPv4.pka`, `rencana_isi_ppt1.html`) |
 | [Modul 5](./modul_5/) | Port Security Implementation and Switch Security Configuration | • `Modul 5 - Port Security Implementation and Switch Security Configuration.pdf`<br>• `11.6.1-packet-tracer---switch-security-configuration (1).pka` |
-| [Modul 6](./modul_6/) | Configure a Wireless Network | • `Modul 6 - Configure a Wireless Network.pdf`<br>• `13.1.10-packet-tracer---configure-a-wireless-network.pka`<br>• `13.1.10-packet-tracer---configure-a-wireless-network - Copy.pka`<br>• `13.2.7 Packet Tracer - Configure a Basic WLAN on the WLC.pka`<br>• `13.2.7 Packet Tracer - Configure a Basic WLAN on the WLC - Copy.pka`<br>• `demo.pdf` |
+| [Modul 6](./modul_6/) | Configure a Wireless Network | • `Modul 6 - Configure a Wireless Network.pdf`<br>• Packet Tracer WLAN configuration files<br>• `demo.pdf` |
+| [UAP](./UAP/) | Ujian Akhir Praktikum | • `Modul UAP - Jaringan Komputer.pdf` |
 
 ---
 
